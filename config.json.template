@@ -2,6 +2,7 @@
     "DiscordConfig": {
         "DiscordToken": "",
         "DiscordBroadcastChannel": "",
+        "DiscordChatChannel": "",
         "DiscordAlertUserID": "",
         "DiscordDebugChannel": "",
         "AnnounceConnection": false

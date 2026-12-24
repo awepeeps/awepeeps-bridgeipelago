@@ -196,6 +196,7 @@ Relayed Archipelago chat, hint results, and `/hint` or `$hint` acknowledgements 
 |**Discord Config**||
 |`DiscordToken`|Your Discord Bot's token|
 |`DiscordBroadcastChannel`|Discord channel ID for AP notifications and player commands|
+|`DiscordChatChannel`|Optional. Channel ID for player commands, their replies and in-game chat; notifications stay in `DiscordBroadcastChannel`. Empty: everything uses `DiscordBroadcastChannel`|
 |`DiscordAlertUserID`|Optional Discord **user** ID, or `&` followed by a role ID, to mention in debug-channel error alerts [7]. Any other value is logged and not mentioned. CheckArchHost alerts once after 5 consecutive failed checks; the next valid check after that alert posts a recovery notice|
 |`DiscordDebugChannel`|Discord channel ID for admin/debug alerts; may match `DiscordBroadcastChannel` to keep bot activity in one channel|
 |`AnnounceConnection`|Send a debug-channel startup announcement (default: `false`)|

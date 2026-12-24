@@ -77,9 +77,9 @@ class FakeUser:
 def load_on_message():
     namespace = {
         "discord_client": SimpleNamespace(user=object()),
-        "MainChannel": SimpleNamespace(id=42),
+        "ChatChannel": SimpleNamespace(id=42),
         "CoreConfig": {"DrawbridgeConfig": {"DiscordBridgeEnabled": False}},
-        "SendMainChannelMessage": AsyncMock(),
+        "SendChatChannelMessage": AsyncMock(),
         "SetConfigVariable": Mock(return_value="ok"),
         "ReloadBot": Mock(),
         "discordseppuku_queue": Mock(),
@@ -134,7 +134,7 @@ class AdminGateTests(unittest.TestCase):
     def test_disabled_prefix_toggle_blocks_leading_whitespace_commands(self):
         self.ns["PrefixCommandsEnabled"] = lambda: False
         self.run_as("   $register Slot A", fake_member())
-        self.ns["SendMainChannelMessage"].assert_not_awaited()
+        self.ns["SendChatChannelMessage"].assert_not_awaited()
         self.ns["Command_Register"].assert_not_awaited()
 
     def test_admin_setconfig_keeps_spaces_in_value(self):
@@ -153,7 +153,7 @@ class TextHintTests(unittest.TestCase):
             with self.subTest(content=content):
                 ns = self.run_as(content)
                 ns["hint_queue"].put.assert_not_called()
-                ns["SendMainChannelMessage"].assert_awaited_once_with(
+                ns["SendChatChannelMessage"].assert_awaited_once_with(
                     "Invalid $hint format. Use `$hint <slot>|<item>`")
 
     def test_text_hint_for_an_unregistered_slot_is_refused(self):
@@ -163,13 +163,13 @@ class TextHintTests(unittest.TestCase):
         asyncio.run(ns["on_message"](fake_message("$hint Slot A | Item B", author)))
         ns["CanRequestHint"].assert_called_once_with(author, "Slot A")
         ns["hint_queue"].put.assert_not_called()
-        ns["SendMainChannelMessage"].assert_awaited_once_with(HINT_NOT_REGISTERED_MESSAGE)
+        ns["SendChatChannelMessage"].assert_awaited_once_with(HINT_NOT_REGISTERED_MESSAGE)
 
     def test_hints_list_command_is_not_parsed_as_a_hint_request(self):
         ns = self.run_as("$hints")
         ns["hint_queue"].put.assert_not_called()
         ns["Command_Hints"].assert_awaited_once()
-        ns["SendMainChannelMessage"].assert_not_awaited()
+        ns["SendChatChannelMessage"].assert_not_awaited()
 
     def test_text_hint_with_slot_and_item_is_queued(self):
         # Positive control for the empty-field checks above.
@@ -195,7 +195,7 @@ class TextHintTests(unittest.TestCase):
             with self.subTest(length=len(content)):
                 ns = self.run_as(content)
                 ns["hint_queue"].put.assert_not_called()
-                ns["SendMainChannelMessage"].assert_awaited_once_with(
+                ns["SendChatChannelMessage"].assert_awaited_once_with(
                     "Slot and item must each be 100 characters or fewer.")
 
     def test_text_hint_accepts_exactly_100_characters(self):
@@ -256,7 +256,7 @@ class RegisterCommandInputTests(unittest.TestCase):
             with self.subTest(content=content):
                 ns, _ = self.run_as(content)
                 ns["Command_Register"].assert_not_awaited()
-                ns["SendMainChannelMessage"].assert_awaited_once_with(
+                ns["SendChatChannelMessage"].assert_awaited_once_with(
                     "Use `$register <slot>` with the exact slot name from Archipelago.")
 
     def test_register_with_slot_passes_only_the_slot(self):
@@ -424,7 +424,7 @@ class QueueSafetyTests(unittest.TestCase):
                 "unused_corrupt_path": unused_corrupt_path,
                 "GetCoreDirectory": lambda folder: str(self.root / folder) + "/",
                 "DebugChannel": SimpleNamespace(send=AsyncMock()),
-                "MainChannel": SimpleNamespace(send=AsyncMock()),
+                "ChatChannel": SimpleNamespace(send=AsyncMock()),
             },
         )
 

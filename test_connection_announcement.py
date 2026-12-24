@@ -34,6 +34,7 @@ class ConnectionAnnouncementTests(unittest.TestCase):
         namespace = on_ready.__globals__
         guild = SimpleNamespace(id=123)
         namespace.update({
+            "ChatChannelID": lambda: "1",
             "CoreConfig": {"DiscordConfig": {"DiscordBroadcastChannel": "1", "DiscordDebugChannel": "2"},
                            "CommandConfig": {"SlashCommandsEnabled": False},
                            "AdvancedConfig": {"JoinMessage": "ready"}},
@@ -65,6 +66,7 @@ class ConnectionAnnouncementTests(unittest.TestCase):
         namespace = on_ready.__globals__
         namespace["SlashCommandsEnabled"] = lambda: True
         namespace.update({
+            "ChatChannelID": lambda: "1",
             "CoreConfig": {"DiscordConfig": discord_config, "AdvancedConfig": {"JoinMessage": "ready"}},
             "discord_client": client, "discord": discord, "MainChannel": None, "DebugChannel": None,
             "PlayerCommandsSyncedGuild": None, "PlayerCommandsSyncedEnabled": None, "tree": tree,
@@ -103,6 +105,7 @@ class ConnectionAnnouncementTests(unittest.TestCase):
         tasks = [FakeTask() for _ in range(5)]
         namespace = on_ready.__globals__
         namespace.update({
+            "ChatChannelID": lambda: "1",
             "CoreConfig": {"DiscordConfig": {"DiscordBroadcastChannel": "1", "DiscordDebugChannel": "2"},
                            "AdvancedConfig": {"JoinMessage": "ready"}},
             "discord_client": client, "discord": SimpleNamespace(Object=Mock()), "MainChannel": None,
@@ -134,6 +137,7 @@ class ConnectionAnnouncementTests(unittest.TestCase):
         tree = SimpleNamespace(copy_global_to=Mock(), sync=AsyncMock(side_effect=fail_sync))
         namespace = on_ready.__globals__
         namespace.update({
+            "ChatChannelID": lambda: "1",
             "CoreConfig": {"DiscordConfig": {"DiscordBroadcastChannel": "1", "DiscordDebugChannel": "2"},
                            "AdvancedConfig": {"JoinMessage": "ready"}},
             "discord_client": client, "discord": SimpleNamespace(Object=lambda id: SimpleNamespace(id=id)),
