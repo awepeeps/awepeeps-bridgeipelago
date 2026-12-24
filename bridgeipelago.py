@@ -898,12 +898,19 @@ async def StartDailyPostScheduler():
         settings.hour, settings.minute, settings.timezone_name
     ))
 
+def ChatChannelID():
+    """Where players chat and run commands: DiscordChatChannel, or the broadcast channel when unset."""
+    discord_config = CoreConfig["DiscordConfig"]
+    return discord_config.get("DiscordChatChannel") or discord_config["DiscordBroadcastChannel"]
+
 @discord_client.event
 async def on_ready():
     global MainChannel
     global PlayerCommandsSyncedEnabled
     MainChannel = discord_client.get_channel(int(CoreConfig["DiscordConfig"]["DiscordBroadcastChannel"]))
     #await MainChannel.send('Bot connected. Battle control - Online.')
+    global ChatChannel
+    ChatChannel = discord_client.get_channel(int(ChatChannelID()))
     global DebugChannel
     DebugChannel = discord_client.get_channel(int(CoreConfig["DiscordConfig"]["DiscordDebugChannel"]))
     if CoreConfig["DiscordConfig"].get("AnnounceConnection", False) and DebugChannel is not None:
@@ -1137,7 +1144,7 @@ async def on_message(message):
     if message.author == discord_client.user:
         return
 
-    if message.channel.id != MainChannel.id:
+    if message.channel.id != ChatChannel.id:
         return
 
     if message.content.lstrip().startswith('$') and not PrefixCommandsEnabled():
@@ -1148,12 +1155,12 @@ async def on_message(message):
     if RegisterParts and RegisterParts[0] == '$register':
         ArchSlot = RegisterParts[1].strip() if len(RegisterParts) > 1 else ""
         if ArchSlot == "":
-            await SendMainChannelMessage("Use `$register <slot>` with the exact slot name from Archipelago.")
+            await SendChatChannelMessage("Use `$register <slot>` with the exact slot name from Archipelago.")
         else:
             Status = await Command_Register(str(message.author),ArchSlot)
             if Status.startswith("You've been registered") or Status.startswith("You're already registered"):
                 BindItemNotificationRegistration(message.author)
-            await SendMainChannelMessage(Status)
+            await SendChatChannelMessage(Status)
 
     # Clears registration file for user
     if message.content.startswith('$clearreg'):
@@ -1162,7 +1169,7 @@ async def on_message(message):
             Status = str(Status) + " Item notification preferences could not be cleared; try again."
         elif Status == "You're not registered for any slots :(":
             Status = "You're not registered for slots; item preferences were cleared."
-        await SendMainChannelMessage(Status)
+        await SendChatChannelMessage(Status)
 
     if message.content.startswith('$listreg'):
         await Command_ListRegistrations(message.author)
@@ -1179,7 +1186,7 @@ async def on_message(message):
     if message.content.startswith('$groupcheck'):
         game = message.content[len('$groupcheck'):].strip()
         if game == "":
-            await SendMainChannelMessage("Use `$groupcheck <slot>` to see the queued items for a slot.")
+            await SendChatChannelMessage("Use `$groupcheck <slot>` to see the queued items for a slot.")
         else:
             await Command_GroupCheck(message.author, game)
 
@@ -1190,38 +1197,38 @@ async def on_message(message):
     if NotifyParts and NotifyParts[0] == '$notify':
         mode = NotifyParts[1].strip().lower() if len(NotifyParts) > 1 else ''
         if mode not in ('off', 'all', 'watched'):
-            await SendMainChannelMessage("Use `$notify off`, `$notify all`, or `$notify watched`.")
+            await SendChatChannelMessage("Use `$notify off`, `$notify all`, or `$notify watched`.")
         elif mode != 'off' and not RegisteredSlotsFor(str(message.author)):
-            await SendMainChannelMessage("Register for a slot before changing notification settings.")
+            await SendChatChannelMessage("Register for a slot before changing notification settings.")
         elif mode != 'off' and not ItemNotificationsEnabled():
-            await SendMainChannelMessage("Item notification pings are disabled by the bot administrator.")
+            await SendChatChannelMessage("Item notification pings are disabled by the bot administrator.")
         else:
-            await SendMainChannelMessage(UpdateItemNotificationMode(message.author, mode))
+            await SendChatChannelMessage(UpdateItemNotificationMode(message.author, mode))
 
     for command_name, remove in (('$watch', False), ('$unwatch', True)):
         if NotifyParts and NotifyParts[0] == command_name:
             fields = [value.strip() for value in (NotifyParts[1] if len(NotifyParts) > 1 else '').split('|', 1)]
             if len(fields) != 2 or not all(fields):
-                await SendMainChannelMessage("Use `{}` <slot> | <item>.".format(command_name))
+                await SendChatChannelMessage("Use `{}` <slot> | <item>.".format(command_name))
             elif not IsRegisteredForSlot(message.author, fields[0]):
-                await SendMainChannelMessage(HINT_NOT_REGISTERED_MESSAGE)
+                await SendChatChannelMessage(HINT_NOT_REGISTERED_MESSAGE)
             elif not IsKnownItemForSlot(fields[0], fields[1]):
-                await SendMainChannelMessage("Use the exact item name for that slot.")
+                await SendChatChannelMessage("Use the exact item name for that slot.")
             else:
-                await SendMainChannelMessage(UpdateItemWatch(message.author, fields[0], fields[1], remove))
+                await SendChatChannelMessage(UpdateItemWatch(message.author, fields[0], fields[1], remove))
 
     if NotifyParts and NotifyParts[0] == '$watches':
-        await SendMainChannelMessage(ListItemWatches(message.author))
+        await SendChatChannelMessage(ListItemWatches(message.author))
 
     HintParts = message.content.split(None, 1)
     if HintParts and HintParts[0] == '$hint':
         hintrequest = [item.strip() for item in (HintParts[1] if len(HintParts) > 1 else "").split('|', 1)]
         if not(len(hintrequest)==2 and all(hintrequest)):
-            await SendMainChannelMessage("Invalid $hint format. Use `$hint <slot>|<item>`")
+            await SendChatChannelMessage("Invalid $hint format. Use `$hint <slot>|<item>`")
         elif any(len(field) > HINT_FIELD_MAX_LENGTH for field in hintrequest):
-            await SendMainChannelMessage("Slot and item must each be {} characters or fewer.".format(HINT_FIELD_MAX_LENGTH))
+            await SendChatChannelMessage("Slot and item must each be {} characters or fewer.".format(HINT_FIELD_MAX_LENGTH))
         elif not CanRequestHint(message.author, hintrequest[0]):
-            await SendMainChannelMessage(HINT_NOT_REGISTERED_MESSAGE)
+            await SendChatChannelMessage(HINT_NOT_REGISTERED_MESSAGE)
         else:
             registered_at_request = IsRegisteredForSlot(message.author, hintrequest[0])
             if registered_at_request:
@@ -1231,20 +1238,20 @@ async def on_message(message):
                 "requester_name": str(message.author),
                 "registered_at_request": registered_at_request,
             }})
-            await SendMainChannelMessage(str(message.author) + " requested a hint for " + hintrequest[0] + ": " + hintrequest[1])
+            await SendChatChannelMessage(str(message.author) + " requested a hint for " + hintrequest[0] + ": " + hintrequest[1])
 
     if message.content.startswith('$deathcount'):
-        await Command_DeathCount()
+        await Command_DeathCount(ChatChannel)
 
     if message.content.startswith('$checkcount'):
-        await Command_CheckCount()
+        await Command_CheckCount(ChatChannel)
 
     if message.content.startswith('$checkgraph'):
-        await Command_CheckGraph()
+        await Command_CheckGraph(ChatChannel)
 
     # Local patch: list the player commands.
     if message.content.startswith('$help'):
-        await SendMainChannelMessage(HelpText)
+        await SendChatChannelMessage(HelpText)
 
     if message.content.startswith('$iloveyou'):
         await Command_ILoveYou(message)
@@ -1266,24 +1273,24 @@ async def on_message(message):
         key, separator, value = settings.partition(' ')
         value = value.strip()
         if separator == "" or key == "" or value == "":
-            await SendMainChannelMessage("Invalid $setconfig format. Use `$setconfig <key> <value>`")
+            await SendChatChannelMessage("Invalid $setconfig format. Use `$setconfig <key> <value>`")
         else:
             rtrnmessage = SetConfigVariable(key, value)
-            await SendMainChannelMessage(rtrnmessage)
+            await SendChatChannelMessage(rtrnmessage)
 
     if message.content.startswith('$reloadtracker'):
         if not IsBotAdmin(message.author):
             await message.channel.send("Only server administrators can use that command.")
             return
         ReloadBot()
-        await SendMainChannelMessage("Reloading tracker... Please wait about 5-10 seconds.")
+        await SendChatChannelMessage("Reloading tracker... Please wait about 5-10 seconds.")
 
     if message.content.startswith('$reloaddiscord'):
         if not IsBotAdmin(message.author):
             await message.channel.send("Only server administrators can use that command.")
             return
         discordseppuku_queue.put("Reloading Discord bot...")
-        await SendMainChannelMessage("Reloading Discord bot... Please wait.")
+        await SendChatChannelMessage("Reloading Discord bot... Please wait.")
 
     if not message.content.startswith('$') and CoreConfig["DrawbridgeConfig"]["DiscordBridgeEnabled"] == True:
         relayed_message = "(Discord) " + str(message.author) + " - " + str(message.content)
@@ -1645,10 +1652,10 @@ async def ProcessChatQueue():
                     await SendMainChannelMessage(Message['data']['text'])
             elif Message['type'] == "HTMessage":
                 if Message['flag'] == "ERROR":
-                    await SendMainChannelMessage(Message['data']['text'])
+                    await SendChatChannelMessage(Message['data']['text'])
                 elif Message['flag'] == "None":
                     if Message['data']['type'] == "CommandResult":
-                        await SendMainChannelMessage("Hint Result: " + Message['data']['data'][0]['text'])
+                        await SendChatChannelMessage("Hint Result: " + Message['data']['data'][0]['text'])
                     elif Message['data']['type'] == "Hint":
                         # I'm leaving these print()s in untill the feature is tested more. Pay no attention to the man behind the curtin.
                         #print("Hint received in chat queue.")
@@ -1688,7 +1695,7 @@ async def ProcessChatQueue():
 
                         FinishedHintMessage =  "```ansi\n" + foundtext + " " + receiverSlot + "\'s " + receiverItem + " is at " + finderSlot + "\'s World at " + finderLocation + "```"
                         #print(FinishedHintMessage)
-                        await SendMainChannelMessage(FinishedHintMessage)
+                        await SendChatChannelMessage(FinishedHintMessage)
             elif Message['type'] == "APMessage":
                 if Message['data']['type'] == 'Chat':
                     MessageMessage = Message['data']['message'].lower()
@@ -1698,42 +1705,44 @@ async def ProcessChatQueue():
                     ):
                         await CancelProcess()
                     elif not MessageMessage.startswith("!"):
-                        await SendMainChannelMessage(MessageText)
+                        await SendChatChannelMessage(MessageText)
                     else:
                         if CoreConfig["RelayConfig"]["APClientHelp"] == True and MessageMessage.startswith("!help"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientLicense"] == True and MessageMessage.startswith("!license"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientCountdown"] == True and MessageMessage.startswith("!countdown"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientOptions"] == True and MessageMessage.startswith("!options"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientAdmin"] == True and MessageMessage.startswith("!admin"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientPlayers"] == True and MessageMessage.startswith("!players"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientStatus"] == True and MessageMessage.startswith("!status"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientRelease"] == True and MessageMessage.startswith("!release"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientCollect"] == True and MessageMessage.startswith("!collect"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientRemaining"] == True and MessageMessage.startswith("!remaining"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientMissing"] == True and MessageMessage.startswith("!missing"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientChecked"] == True and MessageMessage.startswith("!checked"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientAlias"] == True and MessageMessage.startswith("!alias"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientGetItem"] == True and MessageMessage.startswith("!getitem"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientHint"] == True and MessageMessage.startswith("!hint"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientHintLocation"] == True and MessageMessage.startswith("!hint_location"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
                         elif CoreConfig["RelayConfig"]["APClientVideo"] == True and MessageMessage.startswith("!video"):
-                            await SendMainChannelMessage(MessageText)
+                            await SendChatChannelMessage(MessageText)
+                elif Message['data']['type'] == 'ServerChat':
+                    await SendChatChannelMessage(Message['data']['data'][0]['text'])
                 else:
                     await SendMainChannelMessage(Message['data']['data'][0]['text'])
             else:
@@ -1742,6 +1751,10 @@ async def ProcessChatQueue():
         WriteToErrorLog("ChatQueue", "Error occurred while processing chat queue: " + str(e))
         print("ChatQueue - Error occurred while processing chat queue: " , str(e))
         await SendDebugChannelMessage("Error In Chat Queue Process")
+
+async def SendChatChannelMessage(message):
+    # Command replies and in-game chat; the same channel as above unless DiscordChatChannel is set.
+    await ChatChannel.send(message, allowed_mentions=discord.AllowedMentions.none())
 
 async def SendMainChannelMessage(message):
     # Relayed Archipelago chat must never be able to ping @everyone or roles.
@@ -1962,7 +1975,7 @@ async def Command_ListRegistrations(Sender):
             await Sender.send(Message)
     except discord.Forbidden as e:
         WriteToErrorLog("Command_ListRegistrations", "Can not send a DM to "+ str(Sender) + " - " + str(e))
-        await MainChannel.send("I can't send you a DM! Please check your privacy settings and try again.")
+        await ChatChannel.send("I can't send you a DM! Please check your privacy settings and try again.")
         return False
     except Exception as e:
         WriteToErrorLog("Command_ListRegistrations", "Error in list registrations command: " + str(e))
@@ -2116,7 +2129,7 @@ async def KetchMeUpLocked(User, message_filter):
                 SaveCursor()
     except discord.Forbidden as e:
         WriteToErrorLog("Command_KetchMeUp", "Can not send a DM to "+ str(User) + " - " + str(e))
-        await MainChannel.send("I can't send you a DM! Please check your privacy settings and try again.")
+        await ChatChannel.send("I can't send you a DM! Please check your privacy settings and try again.")
         return False
     except Exception as e:
         WriteToErrorLog("Command_KetchMeUp", "Error in ketch me up command: " + str(e))
@@ -2148,7 +2161,7 @@ async def Command_GroupCheck(DMauthor, game):
                 await DMauthor.send(ketchupmessage)
     except discord.Forbidden as e:
         WriteToErrorLog("Command_GroupCheck", "Can not send a DM to "+ str(DMauthor) + " - " + str(e))
-        await MainChannel.send("I can't send you a DM! Please check your privacy settings and try again.")
+        await ChatChannel.send("I can't send you a DM! Please check your privacy settings and try again.")
         return False
     except Exception as e:
         WriteToErrorLog("Command_GroupCheck", "Error in group check command: " + str(e))
@@ -2158,7 +2171,7 @@ async def Command_GroupCheck(DMauthor, game):
 
 async def Command_Hints(player):
     if CoreConfig["AdvancedConfig"]["SelfHostNoWeb"] == True:
-        await MainChannel.send("This command is not available in self-hosted mode.")
+        await ChatChannel.send("This command is not available in self-hosted mode.")
         return
 
     try:
@@ -2269,7 +2282,7 @@ async def Command_Hints(player):
                     await player.send(checkmessage)
     except discord.Forbidden as e:
         WriteToErrorLog("Command_Hints", "Can not send a DM to "+ str(player) + " - " + str(e))
-        await MainChannel.send("I can't send you a DM! Please check your privacy settings and try again.")
+        await ChatChannel.send("I can't send you a DM! Please check your privacy settings and try again.")
         return False
     except Exception as e:
         WriteToErrorLog("Command_Hints", "Error in hints command: " + str(e))
@@ -2277,7 +2290,8 @@ async def Command_Hints(player):
         await DebugChannel.send("ERROR IN HINTLIST"+AlertMention())
         return False
 
-async def Command_DeathCount():
+async def Command_DeathCount(channel=None):
+    channel = channel or MainChannel  # the daily post goes to the broadcast channel
     fig = None
     try:
         d = open(GetCoreFiles("deathlog"),"r")
@@ -2286,7 +2300,7 @@ async def Command_DeathCount():
         deathdict = {}
 
         if len(DeathLines) == 0:
-            await MainChannel.send("No deaths to report.")
+            await channel.send("No deaths to report.")
             return True
 
         for deathline in DeathLines:
@@ -2308,7 +2322,7 @@ async def Command_DeathCount():
             deathcounts.append(int(deathdict[key]))
             message = message + "\n" + str(key) + ": " + str(deathdict[key])
         message = message + '```'
-        await MainChannel.send(message)
+        await channel.send(message)
 
         ### PLOTTING CODE ###
         with plt.xkcd():
@@ -2351,7 +2365,7 @@ async def Command_DeathCount():
 
         # Save image and send - any existing plot will be overwritten
         plt.savefig(GetCoreFiles("deathplot"), bbox_inches="tight")
-        await MainChannel.send(file=discord.File(GetCoreFiles("deathplot")))
+        await channel.send(file=discord.File(GetCoreFiles("deathplot")))
         return True
     except Exception as e:
         WriteToErrorLog("Command_DeathCount", "Error in death count command: " + str(e))
@@ -2361,9 +2375,10 @@ async def Command_DeathCount():
         if fig is not None:
             plt.close(fig)
 
-async def Command_CheckCount():
+async def Command_CheckCount(channel=None):
+    channel = channel or MainChannel  # the daily post goes to the broadcast channel
     if CoreConfig["AdvancedConfig"]["SelfHostNoWeb"] == True:
-        await MainChannel.send("This command is not available in self-hosted mode.")
+        await channel.send("This command is not available in self-hosted mode.")
         return
 
     try:
@@ -2423,7 +2438,7 @@ async def Command_CheckCount():
         for row in rows:
             if len(checkmessage) > 1500:
                 checkmessage = checkmessage + "```"
-                await MainChannel.send(checkmessage)
+                await channel.send(checkmessage)
                 checkmessage = "```"
             slot = (row.find_all('td')[1].text).strip()
             game = (row.find_all('td')[2].text).strip()
@@ -2435,7 +2450,7 @@ async def Command_CheckCount():
 
         #Finishes the check message
         checkmessage = checkmessage + "```"
-        await MainChannel.send(checkmessage)
+        await channel.send(checkmessage)
         return True
     except Exception as e:
         WriteToErrorLog("Command_CheckCount", "Error in check count command: " + str(e))
@@ -2443,9 +2458,10 @@ async def Command_CheckCount():
         await DebugChannel.send("ERROR IN CHECKCOUNT"+AlertMention())
         return False
 
-async def Command_CheckGraph():
+async def Command_CheckGraph(channel=None):
+    channel = channel or MainChannel  # the daily post goes to the broadcast channel
     if CoreConfig["AdvancedConfig"]["SelfHostNoWeb"] == True:
-        await MainChannel.send("This command is not available in self-hosted mode.")
+        await channel.send("This command is not available in self-hosted mode.")
         return
 
     fig = None
@@ -2524,7 +2540,7 @@ async def Command_CheckGraph():
 
         # Save image and send - any existing plot will be overwritten
         plt.savefig(GetCoreFiles("checkplot"), bbox_inches="tight")
-        await MainChannel.send(file=discord.File(GetCoreFiles("checkplot")))
+        await channel.send(file=discord.File(GetCoreFiles("checkplot")))
         return True
     except Exception as e:
         WriteToErrorLog("Command_CheckGraph", "Error in check graph command: " + str(e))
@@ -2573,11 +2589,11 @@ PLAYER_COMMAND_NAMES = register_player_commands(
         "remove_watch": lambda user, slot, item: UpdateItemWatch(user, slot, item, True),
         "list_watches": ListItemWatches,
         "clear_preferences": ForgetItemPreferences,
-        "checkcount": Command_CheckCount,
-        "checkgraph": Command_CheckGraph,
-        "deathcount": Command_DeathCount,
+        "checkcount": lambda: Command_CheckCount(ChatChannel),
+        "checkgraph": lambda: Command_CheckGraph(ChatChannel),
+        "deathcount": lambda: Command_DeathCount(ChatChannel),
     },
-    lambda: CoreConfig["DiscordConfig"]["DiscordBroadcastChannel"],
+    ChatChannelID,
 )
 
 async def EnforceSlashCommandToggle(interaction):

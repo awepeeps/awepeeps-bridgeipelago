@@ -66,6 +66,7 @@ You're done with the bot portal for now, but keep that token handy!
 - Discord Config
     1. Fill out the `DiscordToken` with your discord app/bot's token
   1. Fill out `DiscordBroadcastChannel` with the channel ID where the bot posts AP info and accepts player commands
+     - Optional: `DiscordChatChannel`, to take commands and in-game chat in a second channel (for example when the notification channel is read-only). The bot needs view and send there too.
     1. Fill out `DiscordAlertUserID` with your own Discord user ID. The bot mentions that user in debug-channel error alerts. To mention a role instead, enter `&` followed by the role ID; any other value is logged and not mentioned.
     1. Fill out `DiscordDebugChannel` with the channel ID for admin/debug alerts. Use the same ID as `DiscordBroadcastChannel` to keep commands and all channel notifications together, or choose a separate debug channel. The bot needs permission to view and send messages in each configured channel, and attach files in the broadcast channel for charts.
 - Archipelago Config

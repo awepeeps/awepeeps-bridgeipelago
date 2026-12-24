@@ -183,7 +183,7 @@ spoiler settings and finished-player suppression remain in effect.
 ||Current keys: `ArchipelagoPort`, `ArchipelagoPassword`, `ArchipelagoTrackerURL`, `ArchipelagoServerURL`, `UniqueID`|
 |`$ArchInfo`|\[CONSOLE] General bot details for debugging config values [1]|
 
-`$setconfig`, `$reloadtracker`, `$reloaddiscord`, and `$archinfo` only run for members with **Administrator** or **Manage Server** permission in the server; other members get a refusal. The bot reads that permission from Discord, not from the message. `$setconfig` accepts `ArchipelagoPassword` from an admin but never echoes a password or token back to the channel, and `$archinfo` prints secret-named values (keys containing `token`, `password`, or `secret`) as `<redacted>`. `UniqueID` values containing path separators or control characters are rejected. If the room password was ever typed in the channel, rotate it on the room. `$hello` and `$iloveyou` are not gated. Bot commands are only read in the broadcast channel.
+`$setconfig`, `$reloadtracker`, `$reloaddiscord`, and `$archinfo` only run for members with **Administrator** or **Manage Server** permission in the server; other members get a refusal. The bot reads that permission from Discord, not from the message. `$setconfig` accepts `ArchipelagoPassword` from an admin but never echoes a password or token back to the channel, and `$archinfo` prints secret-named values (keys containing `token`, `password`, or `secret`) as `<redacted>`. `UniqueID` values containing path separators or control characters are rejected. If the room password was ever typed in the channel, rotate it on the room. `$hello` and `$iloveyou` are not gated. Bot commands are only read in the chat channel (`DiscordChatChannel`, or else the broadcast channel).
 
 Relayed Archipelago chat, hint results, and `/hint` or `$hint` acknowledgements are sent with Discord mentions suppressed, so they never ping anyone. Debug-channel error alerts still mention the `DiscordAlertUserID` you configure.
 
@@ -196,6 +196,7 @@ Relayed Archipelago chat, hint results, and `/hint` or `$hint` acknowledgements 
 |**Discord Config**||
 |`DiscordToken`|Your Discord Bot's token|
 |`DiscordBroadcastChannel`|Discord channel ID for AP notifications and player commands|
+|`DiscordChatChannel`|Optional. Channel ID for player commands, their replies and in-game chat; notifications stay in `DiscordBroadcastChannel`. Empty: everything uses `DiscordBroadcastChannel`|
 |`DiscordAlertUserID`|Optional Discord **user** ID, or `&` followed by a role ID, to mention in debug-channel error alerts [7]. Any other value is logged and not mentioned. CheckArchHost alerts once after 5 consecutive failed checks; the next valid check after that alert posts a recovery notice|
 |`DiscordDebugChannel`|Discord channel ID for admin/debug alerts; may match `DiscordBroadcastChannel` to keep bot activity in one channel|
 |`AnnounceConnection`|Send a debug-channel startup announcement (default: `false`)|
