@@ -2171,7 +2171,7 @@ async def Command_GroupCheck(DMauthor, game):
 
 async def Command_Hints(player):
     if CoreConfig["AdvancedConfig"]["SelfHostNoWeb"] == True:
-        await MainChannel.send("This command is not available in self-hosted mode.")
+        await ChatChannel.send("This command is not available in self-hosted mode.")
         return
 
     try:
