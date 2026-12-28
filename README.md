@@ -181,7 +181,7 @@ spoiler settings and finished-player suppression remain in effect.
 |`$reloaddiscord`|Forces the discord bot to reload|
 |`$setconfig <key> <value>`|Allows you to set config.json options via discord|
 ||Current keys: `ArchipelagoPort`, `ArchipelagoPassword`, `ArchipelagoTrackerURL`, `ArchipelagoServerURL`, `UniqueID`|
-|`$ArchInfo`|\[CONSOLE] General bot details for debugging config values [1]|
+|`$archinfo`|\[CONSOLE] General bot details for debugging config values [1]|
 
 `$setconfig`, `$reloadtracker`, `$reloaddiscord`, and `$archinfo` only run for members with **Administrator** or **Manage Server** permission in the server; other members get a refusal. The bot reads that permission from Discord, not from the message. `$setconfig` accepts `ArchipelagoPassword` from an admin but never echoes a password or token back to the channel, and `$archinfo` prints secret-named values (keys containing `token`, `password`, or `secret`) as `<redacted>`. `UniqueID` values containing path separators or control characters are rejected. If the room password was ever typed in the channel, rotate it on the room. `$hello` and `$iloveyou` are not gated. Bot commands are only read in the chat channel (`DiscordChatChannel`, or else the broadcast channel).
 
@@ -228,7 +228,7 @@ Relayed Archipelago chat, hint results, and `/hint` or `$hint` acknowledgements 
 |`DeathlinkMessages`|Will relay deathlink messages|
 |`SendOwnSlotMessages`|By default, the bot will not relay its own chat messages from the AP room to the Discord channel in order to prevent infinite relay loops. If you're loading the bot into an existing AP without a slot for the bot to connect to, however, you may want to disable this feature in order to relay chat messages for the player using that slot. The bot will never relay Discord messages back from the room to the channel, even with this option on.|
 |`APClientHelp`|Will relay `!help` to discord|
-|`APClientLicense`|Will relay `!License` to discord|
+|`APClientLicense`|Will relay `!license` to discord|
 |`APClientCountdown`|etc...|
 |`APClientOptions`|etc...|
 |`APClientAdmin`||
@@ -269,8 +269,8 @@ Relayed Archipelago chat, hint results, and `/hint` or `$hint` acknowledgements 
 |`SleepWakeEditWindowMinutes`|If the room is reachable again within this many minutes of the unavailable notice, the bot edits that notice into the restored message instead of posting a second one. Defaults to `15`; `0` always posts a new message. Invalid values use `15`.|
 |||
 |**Meta Config**||
-|`FlavorDeathLink`|Will change deathlink messages to have a little more personality [4]|
-|`DeathLinkLottery`|Unused... for now >:) |
+|`FlavorDeathlink`|Will change deathlink messages to have a little more personality [4]|
+|`DeathlinkLottery`|Unused... for now >:) |
 |||
 |**Advanced Config**||
 |`LoggingDirectory`|Directory of the bot's own logs [5]|

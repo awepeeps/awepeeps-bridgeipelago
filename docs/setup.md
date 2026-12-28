@@ -31,7 +31,7 @@ In the **Installation** tab:
   - Check `Guild Install`  
 - Default Install Settings:
   - Scopes: `application.commands` and `bot`  
-  - Permissions: `Send Messages`
+  - Permissions: `View Channels`, `Send Messages`, `Attach Files` (in every channel the bot uses)
 
 In the **Bot** tab:
 - Username: Something fun!
@@ -87,7 +87,7 @@ You're done with the bot portal for now, but keep that token handy!
 - Drawbridge Config
   1. Set `DiscordBridgeEnabled` to `true` if you'd like chat from discord bridged to AP.
 - Meta Config
-  1. Set `FlavorDeathLink` to `true` if you'd like custom flavored deathlink messages.
+  1. Set `FlavorDeathlink` to `true` if you'd like custom flavored deathlink messages.
 - Daily Post Config (optional, disabled by default)
   1. Set `Enabled` to `true` to post `$checkcount`, `$checkgraph`, and `$deathcount` results to the broadcast channel once a day, in that order.
   1. Set `Time` to the local 24-hour `HH:MM` time you want the post (default `00:00`).
